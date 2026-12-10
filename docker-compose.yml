@@ -1,0 +1,100 @@
+# eKafić – svi servisi (SQL Server, RabbitMQ, MailHog, API i Worker).
+# Sve konfiguracijske vrijednosti se čitaju iz .env datoteke (env_file).
+name: ekafic
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04
+    container_name: ekafic-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD}
+      TZ: ${TZ}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    networks:
+      - ekafic
+
+  rabbitmq:
+    image: rabbitmq:3.13.7-management
+    container_name: ekafic-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    # "ping" prolazi prije nego što RabbitMQ prima AMQP konekcije; check_port_connectivity provjerava
+    # da port 5672 stvarno prima konekcije, pa API i worker kreću tek kada je broker spreman.
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 15s
+    networks:
+      - ekafic
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: ekafic-mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - ekafic
+
+  api:
+    build:
+      context: .
+      dockerfile: eKafic.API/Dockerfile
+    image: ekafic-api:1.0.0
+    container_name: ekafic-api
+    env_file: .env
+    ports:
+      - "5000:5000"
+    volumes:
+      - apilogs:/app/logs
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+    networks:
+      - ekafic
+
+  worker:
+    build:
+      context: .
+      dockerfile: eKafic.Worker/Dockerfile
+    image: ekafic-worker:1.0.0
+    container_name: ekafic-worker
+    env_file: .env
+    volumes:
+      - workerlogs:/app/logs
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+    restart: on-failure
+    networks:
+      - ekafic
+
+volumes:
+  sqldata:
+  apilogs:
+  workerlogs:
+
+networks:
+  ekafic:
+    driver: bridge

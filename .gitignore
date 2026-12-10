@@ -1,0 +1,38 @@
+# Tajne (u repozitoriju se nalazi samo .env-tajne.zip)
+.env
+.env-tajne/
+
+# Build arhiva za predaju (postavlja se samo u GitHub Releases)
+fit-build-*.zip
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+logs/
+
+# Flutter / Dart
+UI/**/.dart_tool/
+UI/**/.packages
+UI/**/build/
+UI/**/.flutter-plugins
+UI/**/.flutter-plugins-dependencies
+UI/**/pubspec.lock
+UI/**/android/.gradle/
+UI/**/android/local.properties
+UI/**/android/app/debug/
+UI/**/android/app/profile/
+UI/**/android/app/release/
+UI/**/windows/flutter/ephemeral/
+UI/**/.idea/
+*.iml
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Build folderi
+build/

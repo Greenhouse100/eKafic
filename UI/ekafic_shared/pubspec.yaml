@@ -1,0 +1,20 @@
+name: ekafic_shared
+description: Zajednički modeli, API klijent i widgeti za eKafić desktop i mobilnu aplikaciju.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ">=3.10.0 <4.0.0"
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ">=1.2.0 <2.0.0"
+  intl: ">=0.19.0 <1.0.0"
+  provider: ">=6.1.0 <7.0.0"
+
+dev_dependencies:
+  flutter_lints: ">=4.0.0 <7.0.0"
+
+flutter:
